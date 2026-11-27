@@ -272,7 +272,7 @@ std::string Utils::join(const std::string& first, const std::string& second) {
         return first + second;
     }
     return first + "/" + second;
-}
+}//why not use "std::filesystem::path(first) / second"?
 
 std::string Utils::join(const std::string& first, const std::string& second, const std::string& third) {
     return join(join(first, second), third);

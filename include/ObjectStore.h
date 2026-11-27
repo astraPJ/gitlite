@@ -53,7 +53,7 @@
 class ObjectStore {
 public:
     /**
-     * @param directory 对象库目录，默认 ".gitlite/objects"。
+     *        对象库目录，默认 ".gitlite/objects"。
      *        测试时可以指向任意临时目录；命令层应传
      *        Utils::join(Repository::getGitliteDir(), "objects")。
      *
