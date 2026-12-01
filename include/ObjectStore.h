@@ -82,6 +82,14 @@ public:
     Blob readBlob(const std::string& id) const;
     Commit readCommit(const std::string& id) const;
 
+    /**
+     * 返回对象的类型名："blob" 或 "commit"。
+     * revision 前缀可能同时匹配 Blob 和 Commit（例如某个短前缀恰好命中两者），
+     * 解析提交 id 时必须先用它过滤掉 Blob。
+     * 对象不存在、内容损坏或类型头未知时抛 GitliteException。
+     */
+    std::string getType(const std::string& id) const;
+
     /// 对象是否已经在库中。id 非法时直接返回 false，不会拼出越界路径。
     bool contains(const std::string& id) const;
 
@@ -124,7 +132,7 @@ private:
      */
     std::string readSerialized(const std::string& id) const;
 
-    /// 对象库目录，例如 ".gitlite/objects"。
+    // 对象库目录，例如 ".gitlite/objects"。
     std::string directory_;
 };
 

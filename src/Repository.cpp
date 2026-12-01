@@ -1,5 +1,6 @@
 #include "../include/Repository.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <map>
 #include <utility>
@@ -145,6 +146,35 @@ std::vector<std::string> Repository::listBranches() const {
     return branches;
 }
 
+void Repository::removeBranch(const std::string& branchName) {
+    std::map<std::string, std::string> refs = readRefs();
+    // 只删引用；分支曾经指向的提交、Blob 仍留在对象库里。
+    if (refs.erase("refs/heads/" + branchName) == 0) {
+        throw GitliteException("branch not found: " + branchName);
+    }
+    writeRefs(refs);
+}
+
+std::vector<std::string> Repository::listBranchLabels() const {
+    const std::string localPrefix = "refs/heads/";
+    const std::string remotePrefix = "refs/remotes/";
+    std::vector<std::string> labels;
+
+    for (const auto& entry : readRefs()) {
+        if (entry.first.compare(0, localPrefix.size(), localPrefix) == 0) {
+            labels.push_back(entry.first.substr(localPrefix.size()));
+        } else if (entry.first.compare(0, remotePrefix.size(),
+                                       remotePrefix) == 0) {
+            // 远程跟踪分支按 "origin/master" 的形式显示。
+            labels.push_back(entry.first.substr(remotePrefix.size()));
+        }
+    }
+
+    // 两类引用名的前缀不同，拼接后不再有序，必须按显示名重新排序。
+    std::sort(labels.begin(), labels.end());
+    return labels;
+}
+
 bool Repository::tagExists(const std::string& tagName) const {
     const std::map<std::string, std::string> refs = readRefs();
     return refs.count("refs/tags/" + tagName) != 0;
@@ -179,6 +209,41 @@ std::vector<std::string> Repository::listTags() const {
         }
     }
     return tags;
+}
+
+std::vector<std::string> Repository::getAllRefCommitIds() const {
+    std::vector<std::string> ids;
+    // refs 里只有“引用名 -> 提交 id”，global-log 不需要关心引用类型，
+    // 先全部收集，再由调用方沿父提交遍历去重。
+    for (const auto& entry : readRefs()) {
+        ids.push_back(entry.second);
+    }
+    return ids;
+}
+
+bool Repository::tryResolveCommit(const std::string& revision,
+                                  std::string& commitId) const {
+    if (revision.empty()) {
+        return false;
+    }
+
+    // 1. 标签名优先：即使该名字同时也是某个提交 id 的前缀，也按标签解析。
+    if (tagExists(revision)) {
+        commitId = getTagCommitId(revision);
+        return true;
+    }
+
+    // 2. 提交 id 前缀。findIdsByPrefix 返回的 id 已按字典序排列，
+    //    因此第一个类型为 commit 的候选就是“字典序最小的匹配提交”。
+    const std::vector<std::string> candidates =
+        objects_.findIdsByPrefix(revision);
+    for (const std::string& candidate : candidates) {
+        if (objects_.getType(candidate) == "commit") {
+            commitId = candidate;
+            return true;
+        }
+    }
+    return false;
 }
 
 StagingArea Repository::readIndex() const {

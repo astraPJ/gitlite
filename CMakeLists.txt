@@ -16,10 +16,16 @@ add_library(gitlite_core STATIC
     src/GitObject.cpp
     src/Blob.cpp
     src/Commit.cpp
+    src/CommitFormatter.cpp
     src/ObjectStore.cpp
     src/StagingArea.cpp
     src/IgnoreRules.cpp
     src/Repository.cpp
+    src/WorkingTree.cpp
+    src/StatusReport.cpp
+    src/CheckoutService.cpp
+    src/MergeService.cpp
+    src/DiffService.cpp
     src/SomeObj.cpp
 )
 target_include_directories(gitlite_core

@@ -89,8 +89,16 @@ public:
     std::string getBranchCommitId(const std::string& branchName) const;
     void setBranchCommitId(const std::string& branchName,
                            const std::string& commitId);
-    /// 所有本地分支名，按字典序（供 branch/status 使用）。
+    /// 删除一个本地分支引用；不删除它指向的提交或对象。
+    void removeBranch(const std::string& branchName);
+    /// 所有本地分支名，按字典序（供 branch/checkout 使用）。
     std::vector<std::string> listBranches() const;
+    /**
+     * status 的 Branches 一节使用的显示名：本地分支 + 远程跟踪分支。
+     * 本地分支显示为 "dev"，远程跟踪分支 refs/remotes/origin/master
+     * 显示为 "origin/master"；合并后按显示名字典序排序。
+     */
+    std::vector<std::string> listBranchLabels() const;
 
     bool tagExists(const std::string& tagName) const;
     std::string getTagCommitId(const std::string& tagName) const;
@@ -98,6 +106,22 @@ public:
                         const std::string& commitId);
     /// 所有标签名，按字典序（供 tag 命令使用）。
     std::vector<std::string> listTags() const;
+
+    /**
+     * 所有引用（本地分支、标签、远程跟踪分支）当前指向的提交 id。
+     * 结果可能有重复（多个引用指向同一提交），由 global-log 自己用 set 去重。
+     */
+    std::vector<std::string> getAllRefCommitIds() const;
+
+    /**
+     * 按 README 的规则解析 revision：
+     *   1. 与已有标签名完全相同时，优先解析为该标签的目标提交；
+     *   2. 否则按“任意长度的提交 id 前缀”匹配，多个提交匹配时取 id 字典序最小者。
+     * 只在 Commit 对象中匹配（前缀也可能命中 Blob，必须排除）。
+     * 成功时写入 commitId 并返回 true；无法解析时返回 false，不打印、不抛业务错误。
+     */
+    bool tryResolveCommit(const std::string& revision,
+                          std::string& commitId) const;
 
     // ---- 暂存区 ----
     StagingArea readIndex() const;

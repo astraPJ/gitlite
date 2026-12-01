@@ -105,6 +105,18 @@ Commit ObjectStore::readCommit(const std::string& id) const {
     return Commit::deserialize(data);
 }
 
+std::string ObjectStore::getType(const std::string& id) const {
+    // readSerialized 已经校验过“文件名 = 内容哈希”，这里只需看对象头。
+    const std::string data = readSerialized(id);
+    if (startsWith(data, "blob ")) {
+        return "blob";
+    }
+    if (startsWith(data, "commit ")) {
+        return "commit";
+    }
+    throw GitliteException("unknown object type: " + id);
+}
+
 bool ObjectStore::contains(const std::string& id) const {
     // id 非法时直接 false，不调用 pathOf（避免越界路径，也避免抛异常）。
     return isValidId(id) && Utils::isFile(pathOf(id));
